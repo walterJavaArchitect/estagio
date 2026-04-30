@@ -1,0 +1,24 @@
+/* Variáveis globais */
+:root {
+  --color-primary: #1a73e8;
+  --color-secondary: #f0f4f9;
+  --color-text: #202124;
+  --color-muted: #5f6368;
+  --color-border: #dadce0;
+  --font-main: 'Roboto', sans-serif;
+}
+
+/* Reset básico */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--font-main);
+  color: var(--color-text);
+  background-color: var(--color-secondary);
+}
