@@ -1,6 +1,7 @@
 package br.gov.mg.betim.sistema_estagio.controller;
 
-import br.gov.mg.betim.sistema_estagio.model.Usuario;
+import br.gov.mg.betim.sistema_estagio.dto.UsuarioRequestDTO;
+import br.gov.mg.betim.sistema_estagio.dto.UsuarioResponseDTO;
 import br.gov.mg.betim.sistema_estagio.service.UsuarioService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -13,43 +14,42 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/usuarios")
-@CrossOrigin(origins = "http://localhost:3000")
 @RequiredArgsConstructor
 public class UsuarioController {
 
     private final UsuarioService service;
 
     @GetMapping
-    public List<Usuario> listar() {
+    public List<UsuarioResponseDTO> listar() {
         return service.listarTodos();
     }
 
     @GetMapping("/pendentes")
-    public List<Usuario> listarPendentes() {
+    public List<UsuarioResponseDTO> listarPendentes() {
         return service.listarPorStatus("pendente");
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Usuario> buscar(@PathVariable Long id) {
+    public ResponseEntity<UsuarioResponseDTO> buscar(@PathVariable Long id) {
         return service.buscarPorId(id)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
 
     @PostMapping
-    public ResponseEntity<?> criar(@Valid @RequestBody Usuario usuario) {
+    public ResponseEntity<?> criar(@Valid @RequestBody UsuarioRequestDTO dto) {
         try {
-            Usuario criado = service.criar(usuario);
-            return ResponseEntity.status(HttpStatus.CREATED).body(criado);
+            return ResponseEntity.status(HttpStatus.CREATED).body(service.criar(dto));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(Map.of("erro", e.getMessage()));
         }
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<?> atualizar(@PathVariable Long id, @Valid @RequestBody Usuario dados) {
+    public ResponseEntity<?> atualizar(@PathVariable Long id,
+                                       @Valid @RequestBody UsuarioRequestDTO dto) {
         try {
-            return ResponseEntity.ok(service.atualizar(id, dados));
+            return ResponseEntity.ok(service.atualizar(id, dto));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(Map.of("erro", e.getMessage()));
         }
@@ -59,8 +59,7 @@ public class UsuarioController {
     public ResponseEntity<?> alterarStatus(@PathVariable Long id,
                                            @RequestBody Map<String, String> body) {
         try {
-            String status = body.get("status");
-            return ResponseEntity.ok(service.alterarStatus(id, status));
+            return ResponseEntity.ok(service.alterarStatus(id, body.get("status")));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(Map.of("erro", e.getMessage()));
         }
@@ -70,8 +69,7 @@ public class UsuarioController {
     public ResponseEntity<?> alterarTipo(@PathVariable Long id,
                                          @RequestBody Map<String, String> body) {
         try {
-            String tipo = body.get("tipo");
-            return ResponseEntity.ok(service.alterarTipo(id, tipo));
+            return ResponseEntity.ok(service.alterarTipo(id, body.get("tipo")));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(Map.of("erro", e.getMessage()));
         }
@@ -89,11 +87,9 @@ public class UsuarioController {
 
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestBody Map<String, String> credenciais) {
-        String usuario = credenciais.get("usuario");
-        String senha = credenciais.get("senha");
-        return service.autenticar(usuario, senha)
+        return service.autenticar(credenciais.get("usuario"), credenciais.get("senha"))
                 .<ResponseEntity<?>>map(ResponseEntity::ok)
                 .orElse(ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                        .body(Map.of("erro", "Usuário ou senha inválidos.")));
+                        .body(Map.of("erro", "Usuario ou senha invalidos.")));
     }
 }

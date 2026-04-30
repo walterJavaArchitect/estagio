@@ -1,5 +1,7 @@
 package br.gov.mg.betim.sistema_estagio.service;
 
+import br.gov.mg.betim.sistema_estagio.dto.UsuarioRequestDTO;
+import br.gov.mg.betim.sistema_estagio.dto.UsuarioResponseDTO;
 import br.gov.mg.betim.sistema_estagio.model.Usuario;
 import br.gov.mg.betim.sistema_estagio.repository.UsuarioRepository;
 import lombok.RequiredArgsConstructor;
@@ -15,46 +17,58 @@ public class UsuarioService {
 
     private final UsuarioRepository repository;
 
-    public List<Usuario> listarTodos() {
-        return repository.findAll();
+    public List<UsuarioResponseDTO> listarTodos() {
+        return repository.findAll().stream()
+                .map(UsuarioResponseDTO::from)
+                .toList();
     }
 
-    public List<Usuario> listarPorStatus(String status) {
-        return repository.findByStatus(status);
+    public List<UsuarioResponseDTO> listarPorStatus(String status) {
+        return repository.findByStatus(status).stream()
+                .map(UsuarioResponseDTO::from)
+                .toList();
     }
 
-    public Optional<Usuario> buscarPorId(Long id) {
-        return repository.findById(id);
+    public Optional<UsuarioResponseDTO> buscarPorId(Long id) {
+        return repository.findById(id).map(UsuarioResponseDTO::from);
     }
 
-    public Optional<Usuario> buscarPorUsuario(String usuario) {
-        return repository.findByUsuario(usuario);
+    public Optional<UsuarioResponseDTO> buscarPorUsuario(String usuario) {
+        return repository.findByUsuario(usuario).map(UsuarioResponseDTO::from);
     }
 
     @Transactional
-    public Usuario criar(Usuario usuario) {
-        if (repository.existsByUsuario(usuario.getUsuario())) {
+    public UsuarioResponseDTO criar(UsuarioRequestDTO dto) {
+        if (repository.existsByUsuario(dto.getUsuario())) {
             throw new IllegalArgumentException("Nome de usuário já está em uso.");
         }
-        if (usuario.getEmail() != null && !usuario.getEmail().isBlank()
-                && repository.existsByEmail(usuario.getEmail())) {
+        if (dto.getEmail() != null && !dto.getEmail().isBlank()
+                && repository.existsByEmail(dto.getEmail())) {
             throw new IllegalArgumentException("E-mail já está em uso.");
         }
-        return repository.save(usuario);
+        Usuario usuario = Usuario.builder()
+                .nome(dto.getNome())
+                .email(dto.getEmail())
+                .usuario(dto.getUsuario())
+                .senha(dto.getSenha())
+                .tipo(dto.getTipo() != null ? dto.getTipo() : "usuario")
+                .status(dto.getStatus() != null ? dto.getStatus() : "pendente")
+                .build();
+        return UsuarioResponseDTO.from(repository.save(usuario));
     }
 
     @Transactional
-    public Usuario atualizar(Long id, Usuario dados) {
+    public UsuarioResponseDTO atualizar(Long id, UsuarioRequestDTO dto) {
         Usuario existente = repository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Usuário não encontrado."));
-        existente.setNome(dados.getNome());
-        existente.setEmail(dados.getEmail());
-        existente.setTipo(dados.getTipo());
-        existente.setStatus(dados.getStatus());
-        if (dados.getSenha() != null && !dados.getSenha().isBlank()) {
-            existente.setSenha(dados.getSenha());
+        existente.setNome(dto.getNome());
+        existente.setEmail(dto.getEmail());
+        existente.setTipo(dto.getTipo());
+        existente.setStatus(dto.getStatus());
+        if (dto.getSenha() != null && !dto.getSenha().isBlank()) {
+            existente.setSenha(dto.getSenha());
         }
-        return repository.save(existente);
+        return UsuarioResponseDTO.from(repository.save(existente));
     }
 
     @Transactional
@@ -66,23 +80,24 @@ public class UsuarioService {
     }
 
     @Transactional
-    public Usuario alterarStatus(Long id, String status) {
+    public UsuarioResponseDTO alterarStatus(Long id, String status) {
         Usuario usuario = repository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Usuário não encontrado."));
         usuario.setStatus(status);
-        return repository.save(usuario);
+        return UsuarioResponseDTO.from(repository.save(usuario));
     }
 
     @Transactional
-    public Usuario alterarTipo(Long id, String tipo) {
+    public UsuarioResponseDTO alterarTipo(Long id, String tipo) {
         Usuario usuario = repository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Usuário não encontrado."));
         usuario.setTipo(tipo);
-        return repository.save(usuario);
+        return UsuarioResponseDTO.from(repository.save(usuario));
     }
 
-    public Optional<Usuario> autenticar(String usuario, String senha) {
+    public Optional<UsuarioResponseDTO> autenticar(String usuario, String senha) {
         return repository.findByUsuarioAndSenha(usuario, senha)
-                .filter(u -> "ativo".equals(u.getStatus()));
+                .filter(u -> "ativo".equals(u.getStatus()))
+                .map(UsuarioResponseDTO::from);
     }
 }
